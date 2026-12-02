@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vahana — Vehicle Rental</title>
+<style>
+  :root {
+    --bg: #F5F4F0;
+    --surface: #ECEAE4;
+    --border: #D6D3CB;
+    --text: #111110;
+    --muted: #888880;
+    --low: #B84040;
+    --low-bg: #F9EFEF;
+    --ok: #3A7A4A;
+    --ok-bg: #EFF6F1;
+    --warn: #8A6020;
+    --warn-bg: #FBF4E8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Georgia', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 { font-size: 1.25rem; font-weight: normal; letter-spacing: 0.01em; }
+  header span { font-family: 'Courier New', monospace; font-size: 0.75rem; color: var(--muted); }
+
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .hbadge {
+    font-family: 'Courier New', monospace; font-size: 0.7rem;
+    padding: 3px 9px; border-radius: 2px;
+  }
+  .hbadge.red  { background: var(--low);  color: white; }
+  .hbadge.amr  { background: var(--warn-bg); color: var(--warn); border: 1px solid #E0CEAD; }
+  .hbadge.grn  { background: var(--ok-bg);  color: var(--ok);   border: 1px solid #BDD9C5; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    padding: 0 32px;
+  }
+
+  .tab {
+    padding: 12px 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    letter-spacing: 0.04em;
+    background: none;
+    border-left: none; border-right: none; border-top: none;
+    transition: color 0.15s;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px 32px 64px; }
+
+  /* ALERT STRIP */
+  .alert-strip {
+    background: var(--low-bg); border: 1px solid #E0BFBF;
+    border-left: 3px solid var(--low);
+    padding: 11px 16px; margin-bottom: 24px; display: none;
+  }
+  .alert-strip.visible { display: block; }
+  .alert-strip-title { font-family: 'Courier New', monospace; font-size: 0.7rem; color: var(--low); letter-spacing: 0.08em; margin-bottom: 5px; }
+  .alert-strip-items { font-size: 0.87rem; }
+
+  /* STAT CARDS */
+  .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; border: 1px solid var(--border); margin-bottom: 28px; background: var(--border); }
+  .stat-card { background: var(--bg); padding: 18px 20px; }
+  .stat-card-val { font-family: 'Courier New', monospace; font-size: 1.6rem; }
+  .stat-card-label { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+  /* TOOLBAR */
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+
+  input[type=text], input[type=number], select {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    background: white;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: var(--text);
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--text); }
+  input::placeholder { color: var(--muted); }
+
+  .search-wrap { position: relative; flex: 1; min-width: 160px; max-width: 280px; }
+  .search-wrap input { width: 100%; }
+
+  .btn {
+    padding: 8px 16px; font-family: inherit; font-size: 0.88rem;
+    cursor: pointer; border: 1px solid var(--text);
+    background: var(--text); color: white;
+  }
+  .btn:hover { background: #333; }
+  .btn-outline { background: white; color: var(--text); }
+  .btn-outline:hover { background: var(--surface); }
+  .btn-sm { padding: 5px 11px; font-size: 0.8rem; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+  thead tr { border-bottom: 2px solid var(--text); }
+  th {
+    text-align: left; padding: 10px 12px; font-weight: normal;
+    font-family: 'Courier New', monospace; font-size: 0.7rem;
+    color: var(--muted); letter-spacing: 0.06em; cursor: pointer; white-space: nowrap;
+    background: none; border: none;
+  }
+  th:hover { color: var(--text); }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: var(--surface); }
+
+  .status { font-family: 'Courier New', monospace; font-size: 0.7rem; padding: 3px 8px; white-space: nowrap; }
+  .status.available  { background: var(--ok-bg);   color: var(--ok);   border: 1px solid #BDD9C5; }
+  .status.rented     { background: #EEF2FB;         color: #364FA0;     border: 1px solid #C0CBE8; }
+  .status.maintenance{ background: var(--warn-bg);  color: var(--warn); border: 1px solid #E0CEAD; }
+  .status.fuel       { background: #FBF0FB;         color: #7A3A8A;     border: 1px solid #D9BDE3; }
+
+  .type-badge { font-family: 'Courier New', monospace; font-size: 0.68rem; padding: 2px 7px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+
+  .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 2px 6px; }
+  .del-btn:hover { color: var(--low); }
+
+  .empty-state { text-align: center; padding: 48px 0; color: var(--muted); font-size: 0.9rem; }
+
+  /* BILL CALCULATOR */
+  .bill-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media(max-width:680px){ .bill-wrap { grid-template-columns: 1fr; } }
+
+  .bill-panel { border: 1px solid var(--border); padding: 24px; background: white; }
+  .bill-panel h3 { font-size: 0.95rem; font-weight: normal; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+  .bill-field { margin-bottom: 14px; }
+  .bill-field label { display: block; font-family: 'Courier New', monospace; font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; margin-bottom: 4px; }
+  .bill-field input, .bill-field select { width: 100%; }
+
+  .bill-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.87rem; }
+  .bill-row:last-child { border-bottom: none; }
+  .bill-row.total { font-size: 1.05rem; padding-top: 12px; margin-top: 4px; border-top: 2px solid var(--text); border-bottom: none; }
+  .bill-row.total span:last-child { font-family: 'Courier New', monospace; }
+  .bill-mono { font-family: 'Courier New', monospace; }
+
+  .bill-result { margin-top: 20px; background: var(--bg); border: 1px solid var(--border); padding: 20px; }
+  .bill-result-title { font-family: 'Courier New', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.06em; margin-bottom: 14px; }
+  .bill-grand { font-family: 'Courier New', monospace; font-size: 2rem; margin-top: 8px; }
+  .bill-breakdown { margin-top: 12px; font-size: 0.83rem; color: var(--muted); line-height: 2; }
+
+  /* MODAL */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 200; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--bg); border: 1px solid var(--border); padding: 28px 32px; width: 100%; max-width: 420px; box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+  .modal h2 { font-size: 1.1rem; font-weight: normal; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-family: 'Courier New', monospace; font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; margin-bottom: 4px; }
+  .field input, .field select { width: 100%; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 22px; justify-content: flex-end; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .fuel-maint-info { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Vahana</h1>
+  <span>Vehicle Rental</span>
+  <div class="header-right">
+    <span class="hbadge grn" id="hAvail">0 Available</span>
+    <span class="hbadge" style="background:#EEF2FB;color:#364FA0;border:1px solid #C0CBE8" id="hRented">0 Rented</span>
+    <span class="hbadge amr" id="hMaint">0 Maintenance</span>
+    <span class="hbadge" style="background:#FBF0FB;color:#7A3A8A;border:1px solid #D9BDE3" id="hFuel">0 At Fuel</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('fleet',this)">Fleet</button>
+  <button class="tab" onclick="switchTab('bill',this)">Bill Calculator</button>
+</div>
+
+<div class="container">
+
+  <!-- ═══ FLEET TAB ═══ -->
+  <div class="page active" id="page-fleet">
+
+    <div class="alert-strip" id="alertStrip">
+      <div class="alert-strip-title">⚠ Attention Required</div>
+      <div class="alert-strip-items" id="alertList"></div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-cards" id="statCards"></div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="Search vehicles…" oninput="renderTable()">
+      </div>
+      <select id="typeFilter" onchange="renderTable()">
+        <option value="">All types</option>
+        <option>Car</option>
+        <option>Bike</option>
+        <option>Scooter</option>
+        <option>Auto</option>
+        <option>Truck</option>
+        <option>Van</option>
+        <option>Bus</option>
+      </select>
+      <select id="statusFilter" onchange="renderTable()">
+        <option value="">All status</option>
+        <option value="available">Available</option>
+        <option value="rented">Rented</option>
+        <option value="maintenance">Maintenance</option>
+        <option value="fuel">At Fuel Pump</option>
+      </select>
+      <button class="btn" onclick="openModal()">+ Add Vehicle</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('id')">ID ↕</th>
+            <th onclick="sortBy('name')">Vehicle ↕</th>
+            <th onclick="sortBy('type')">Type ↕</th>
+            <th onclick="sortBy('status')">Status ↕</th>
+            <th onclick="sortBy('rate')">Rate/hr (₹) ↕</th>
+            <th onclick="sortBy('hoursOut')">Hours Out ↕</th>
+            <th>Est. Earning</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none">No vehicles match your filter.</div>
+    </div>
+
+    <!-- Footer stats -->
+    <div style="margin-top:28px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:32px;flex-wrap:wrap">
+      <div><div class="stat-card-val" id="fTotal">0</div><div class="stat-card-label">Total vehicles</div></div>
+      <div><div class="stat-card-val" id="fEarn" style="color:var(--ok)">₹0</div><div class="stat-card-label">Total earned (rented hrs)</div></div>
+      <div><div class="stat-card-val" id="fMaint" style="color:var(--warn)">0</div><div class="stat-card-label">In maintenance</div></div>
+      <div><div class="stat-card-val" id="fFuel" style="color:#7A3A8A">0</div><div class="stat-card-label">At fuel pump</div></div>
+    </div>
+  </div>
+
+  <!-- ═══ BILL TAB ═══ -->
+  <div class="page" id="page-bill">
+
+    <div class="bill-wrap">
+      <!-- Input panel -->
+      <div class="bill-panel">
+        <h3>Calculate Rental Bill</h3>
+
+        <div class="bill-field">
+          <label>Select Vehicle</label>
+          <select id="b-vehicle" onchange="pickVehicle()">
+            <option value="">— choose —</option>
+          </select>
+        </div>
+        <div class="bill-field">
+          <label>Rate per Hour (₹)</label>
+          <input type="number" id="b-rate" min="0" placeholder="e.g. 150" oninput="calcBill()">
+        </div>
+        <div class="bill-field">
+          <label>Hours Rented</label>
+          <input type="number" id="b-hours" min="0" step="0.5" placeholder="e.g. 8" oninput="calcBill()">
+        </div>
+        <div class="bill-field">
+          <label>Extra KM Charges (₹)</label>
+          <input type="number" id="b-km" min="0" placeholder="e.g. 200" oninput="calcBill()">
+        </div>
+        <div class="bill-field">
+          <label>Fuel Charges (₹)</label>
+          <input type="number" id="b-fuel" min="0" placeholder="e.g. 300" oninput="calcBill()">
+        </div>
+        <div class="bill-field">
+          <label>Damage / Late Fee (₹)</label>
+          <input type="number" id="b-damage" min="0" placeholder="e.g. 0" oninput="calcBill()">
+        </div>
+        <div class="bill-field">
+          <label>Discount (₹)</label>
+          <input type="number" id="b-discount" min="0" placeholder="e.g. 0" oninput="calcBill()">
+        </div>
+        <div class="bill-field">
+          <label>GST %</label>
+          <select id="b-gst" onchange="calcBill()">
+            <option value="0">No GST</option>
+            <option value="5">5%</option>
+            <option value="12" selected>12%</option>
+            <option value="18">18%</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Result panel -->
+      <div>
+        <div class="bill-panel" style="margin-bottom:16px">
+          <h3>Bill Breakdown</h3>
+          <div id="billBreakdown">
+            <div class="bill-row"><span>Base rental (hrs × rate)</span><span class="bill-mono" id="bb-base">₹0</span></div>
+            <div class="bill-row"><span>Extra KM charges</span><span class="bill-mono" id="bb-km">₹0</span></div>
+            <div class="bill-row"><span>Fuel charges</span><span class="bill-mono" id="bb-fuel">₹0</span></div>
+            <div class="bill-row"><span>Damage / Late fee</span><span class="bill-mono" id="bb-damage">₹0</span></div>
+            <div class="bill-row"><span>Subtotal</span><span class="bill-mono" id="bb-sub">₹0</span></div>
+            <div class="bill-row" style="color:var(--ok)"><span>− Discount</span><span class="bill-mono" id="bb-disc">₹0</span></div>
+            <div class="bill-row"><span>GST</span><span class="bill-mono" id="bb-gst">₹0</span></div>
+            <div class="bill-row total"><span>Total Payable</span><span class="bill-mono" id="bb-total" style="font-size:1.3rem">₹0</span></div>
+          </div>
+        </div>
+
+        <div class="bill-result">
+          <div class="bill-result-title">GRAND TOTAL</div>
+          <div class="bill-grand" id="grandTotal">₹0.00</div>
+          <div class="bill-breakdown" id="billSummary">Fill in the details to generate the bill.</div>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-sm" onclick="printBill()">Print Bill</button>
+            <button class="btn btn-outline btn-sm" onclick="clearBill()">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">Add Vehicle</h2>
+    <div class="field"><label>Vehicle Name / Number</label><input type="text" id="f-name" placeholder="e.g. DL 4C AB 1234 · Swift Dzire"></div>
+    <div class="field">
+      <label>Type</label>
+      <select id="f-type">
+        <option>Car</option><option>Bike</option><option>Scooter</option>
+        <option>Auto</option><option>Truck</option><option>Van</option><option>Bus</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Status</label>
+      <select id="f-status">
+        <option value="available">Available</option>
+        <option value="rented">Rented</option>
+        <option value="maintenance">Maintenance</option>
+        <option value="fuel">At Fuel Pump</option>
+      </select>
+    </div>
+    <div class="field"><label>Rate per Hour (₹)</label><input type="number" id="f-rate" min="0" placeholder="e.g. 150"></div>
+    <div class="field"><label>Hours Out (if rented)</label><input type="number" id="f-hours" min="0" step="0.5" placeholder="e.g. 6"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveVehicle()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let vehicles = [
+    { id:'V001', name:'DL 4C AB 1234 · Swift Dzire',  type:'Car',    status:'available',   rate:200, hoursOut:0 },
+    { id:'V002', name:'DL 8S CD 5678 · Activa 6G',    type:'Scooter',status:'rented',      rate:80,  hoursOut:5 },
+    { id:'V003', name:'DL 2F GH 9012 · Pulsar 150',   type:'Bike',   status:'rented',      rate:100, hoursOut:3 },
+    { id:'V004', name:'HR 26 MN 3344 · Ertiga',       type:'Van',    status:'maintenance', rate:300, hoursOut:0 },
+    { id:'V005', name:'DL 1A PQ 7788 · Auto Rickshaw', type:'Auto',  status:'fuel',        rate:60,  hoursOut:0 },
+    { id:'V006', name:'UP 32 RS 2211 · Innova Crysta', type:'Car',   status:'available',   rate:350, hoursOut:0 },
+    { id:'V007', name:'DL 9T UV 4455 · Pleasure+',    type:'Scooter',status:'rented',      rate:70,  hoursOut:7 },
+    { id:'V008', name:'HR 51 WX 6677 · Tata Ace',     type:'Truck',  status:'maintenance', rate:400, hoursOut:0 },
+    { id:'V009', name:'DL 5B YZ 8899 · Bus (20 Seat)',type:'Bus',    status:'available',   rate:800, hoursOut:0 },
+    { id:'V010', name:'DL 3D EF 1122 · Honda City',   type:'Car',    status:'fuel',        rate:250, hoursOut:0 },
+  ];
+
+  let nextNum = 11;
+  let sortKey = 'id';
+  let sortAsc = true;
+  let editingId = null;
+
+  const statusLabel = { available:'Available', rented:'Rented', maintenance:'Maintenance', fuel:'At Fuel Pump' };
+
+  function switchTab(name, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('page-' + name).classList.add('active');
+    if (name === 'bill') populateBillVehicles();
+  }
+
+  function sortBy(key) {
+    sortKey === key ? (sortAsc = !sortAsc) : (sortKey = key, sortAsc = true);
+    renderTable();
+  }
+
+  function renderTable() {
+    const q  = document.getElementById('searchInput').value.toLowerCase();
+    const tf = document.getElementById('typeFilter').value;
+    const sf = document.getElementById('statusFilter').value;
+
+    let list = vehicles.filter(v => {
+      const mq = v.name.toLowerCase().includes(q) || v.id.toLowerCase().includes(q);
+      const mt = !tf || v.type === tf;
+      const ms = !sf || v.status === sf;
+      return mq && mt && ms;
+    });
+
+    list.sort((a, b) => {
+      let va = a[sortKey], vb = b[sortKey];
+      if (typeof va === 'string') va = va.toLowerCase();
+      if (typeof vb === 'string') vb = vb.toLowerCase();
+      return sortAsc ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1);
+    });
+
+    const tbody = document.getElementById('itemsBody');
+    tbody.innerHTML = '';
+    list.forEach(v => {
+      const earn = v.status === 'rented' ? v.rate * v.hoursOut : 0;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="bill-mono" style="font-size:0.8rem;color:var(--muted)">${v.id}</span></td>
+        <td>${v.name}</td>
+        <td><span class="type-badge">${v.type}</span></td>
+        <td><span class="status ${v.status}">${statusLabel[v.status]}</span></td>
+        <td><span class="bill-mono">₹${v.rate}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:7px">
+            <button class="del-btn" style="font-size:0.9rem" onclick="changeHours('${v.id}',-0.5)">−</button>
+            <span class="bill-mono" style="min-width:30px;text-align:center">${v.hoursOut}</span>
+            <button class="del-btn" style="font-size:0.9rem" onclick="changeHours('${v.id}',0.5)">+</button>
+          </div>
+        </td>
+        <td><span class="bill-mono" style="color:${earn>0?'var(--ok)':'var(--muted)'}">₹${earn}</span></td>
+        <td>
+          <select style="font-size:0.75rem;padding:3px 6px;border:1px solid var(--border);font-family:inherit"
+            onchange="changeStatus('${v.id}',this.value)">
+            <option value="available" ${v.status==='available'?'selected':''}>Available</option>
+            <option value="rented"    ${v.status==='rented'?'selected':''}>Rented</option>
+            <option value="maintenance" ${v.status==='maintenance'?'selected':''}>Maintenance</option>
+            <option value="fuel"      ${v.status==='fuel'?'selected':''}>Fuel Pump</option>
+          </select>
+          <button class="del-btn" onclick="openModal('${v.id}')">✎</button>
+          <button class="del-btn" onclick="deleteV('${v.id}')">✕</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('emptyState').style.display = list.length ? 'none' : 'block';
+    updateStats();
+  }
+
+  function changeHours(id, delta) {
+    const v = vehicles.find(v => v.id === id);
+    if (v) { v.hoursOut = Math.max(0, +(v.hoursOut + delta).toFixed(1)); renderTable(); }
+  }
+
+  function changeStatus(id, val) {
+    const v = vehicles.find(v => v.id === id);
+    if (v) { v.status = val; renderTable(); }
+  }
+
+  function deleteV(id) {
+    if (!confirm('Remove this vehicle?')) return;
+    vehicles = vehicles.filter(v => v.id !== id);
+    renderTable();
+  }
+
+  function updateStats() {
+    const avail = vehicles.filter(v => v.status === 'available').length;
+    const rented = vehicles.filter(v => v.status === 'rented').length;
+    const maint  = vehicles.filter(v => v.status === 'maintenance').length;
+    const fuel   = vehicles.filter(v => v.status === 'fuel').length;
+    const earn   = vehicles.reduce((s,v) => s + (v.status==='rented' ? v.rate*v.hoursOut : 0), 0);
+
+    document.getElementById('hAvail').textContent  = avail + ' Available';
+    document.getElementById('hRented').textContent = rented + ' Rented';
+    document.getElementById('hMaint').textContent  = maint + ' Maintenance';
+    document.getElementById('hFuel').textContent   = fuel + ' Fuel';
+
+    const sc = document.getElementById('statCards');
+    sc.innerHTML = `
+      <div class="stat-card"><div class="stat-card-val">${vehicles.length}</div><div class="stat-card-label">Total fleet</div></div>
+      <div class="stat-card"><div class="stat-card-val" style="color:var(--ok)">${avail}</div><div class="stat-card-label">Available now</div></div>
+      <div class="stat-card"><div class="stat-card-val" style="color:#364FA0">${rented}</div><div class="stat-card-label">Out on rent</div></div>
+      <div class="stat-card"><div class="stat-card-val" style="color:var(--warn)">${maint}</div><div class="stat-card-label">In maintenance</div></div>
+      <div class="stat-card"><div class="stat-card-val" style="color:#7A3A8A">${fuel}</div><div class="stat-card-label">At fuel pump</div></div>
+      <div class="stat-card"><div class="stat-card-val" style="color:var(--ok)">₹${earn.toLocaleString('en-IN')}</div><div class="stat-card-label">Revenue (active)</div></div>`;
+
+    document.getElementById('fTotal').textContent = vehicles.length;
+    document.getElementById('fEarn').textContent  = '₹' + earn.toLocaleString('en-IN');
+    document.getElementById('fMaint').textContent = maint;
+    document.getElementById('fFuel').textContent  = fuel;
+
+    // Alert strip: maintenance + fuel
+    const alerts = vehicles.filter(v => v.status === 'maintenance' || v.status === 'fuel');
+    const strip = document.getElementById('alertStrip');
+    const list  = document.getElementById('alertList');
+    if (alerts.length) {
+      strip.classList.add('visible');
+      list.textContent = alerts.map(v => `${v.name} (${statusLabel[v.status]})`).join(' · ');
+    } else {
+      strip.classList.remove('visible');
+    }
+  }
+
+  // ── BILL CALCULATOR ─────────────────────────────────────────────────
+  function populateBillVehicles() {
+    const sel = document.getElementById('b-vehicle');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— choose —</option>';
+    vehicles.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = `${v.id} · ${v.name} (₹${v.rate}/hr)`;
+      if (v.id === cur) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function pickVehicle() {
+    const id = document.getElementById('b-vehicle').value;
+    if (!id) return;
+    const v = vehicles.find(v => v.id === id);
+    if (v) {
+      document.getElementById('b-rate').value  = v.rate;
+      document.getElementById('b-hours').value = v.hoursOut || '';
+    }
+    calcBill();
+  }
+
+  function n(id) { return parseFloat(document.getElementById(id).value) || 0; }
+  function fmt(x) { return '₹' + x.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+  function calcBill() {
+    const rate    = n('b-rate');
+    const hours   = n('b-hours');
+    const km      = n('b-km');
+    const fuel    = n('b-fuel');
+    const damage  = n('b-damage');
+    const disc    = n('b-discount');
+    const gstPct  = parseFloat(document.getElementById('b-gst').value) || 0;
+
+    const base    = rate * hours;
+    const sub     = base + km + fuel + damage;
+    const afterD  = Math.max(0, sub - disc);
+    const gstAmt  = afterD * gstPct / 100;
+    const total   = afterD + gstAmt;
+
+    document.getElementById('bb-base').textContent   = fmt(base);
+    document.getElementById('bb-km').textContent     = fmt(km);
+    document.getElementById('bb-fuel').textContent   = fmt(fuel);
+    document.getElementById('bb-damage').textContent = fmt(damage);
+    document.getElementById('bb-sub').textContent    = fmt(sub);
+    document.getElementById('bb-disc').textContent   = '−' + fmt(disc);
+    document.getElementById('bb-gst').textContent    = fmt(gstAmt) + (gstPct ? ` (${gstPct}%)` : '');
+    document.getElementById('bb-total').textContent  = fmt(total);
+    document.getElementById('grandTotal').textContent= fmt(total);
+
+    const vId = document.getElementById('b-vehicle').value;
+    const vName = vId ? (vehicles.find(v=>v.id===vId)?.name || '') : '';
+    document.getElementById('billSummary').innerHTML =
+      (vName ? `<b>${vName}</b><br>` : '') +
+      `${hours} hr × ₹${rate}/hr = ₹${base.toFixed(2)}<br>` +
+      (km ? `+ Extra KM ₹${km}<br>` : '') +
+      (fuel ? `+ Fuel ₹${fuel}<br>` : '') +
+      (damage ? `+ Damage/Late ₹${damage}<br>` : '') +
+      (disc ? `− Discount ₹${disc}<br>` : '') +
+      (gstPct ? `+ GST ${gstPct}% ₹${gstAmt.toFixed(2)}<br>` : '') +
+      `<b>= ₹${total.toFixed(2)}</b>`;
+  }
+
+  function clearBill() {
+    ['b-vehicle','b-rate','b-hours','b-km','b-fuel','b-damage','b-discount'].forEach(id => {
+      const el = document.getElementById(id);
+      el.value = el.tagName === 'SELECT' ? '' : '';
+    });
+    document.getElementById('b-gst').value = '12';
+    calcBill();
+  }
+
+  function printBill() {
+    const content = document.getElementById('billSummary').innerText;
+    const grand   = document.getElementById('grandTotal').textContent;
+    const w = window.open('','_blank','width=400,height=500');
+    w.document.write(`<pre style="font-family:monospace;padding:24px">
+=== VAHANA RENTAL BILL ===
+${new Date().toLocaleString('en-IN')}
+─────────────────────────
+${content}
+─────────────────────────
+TOTAL: ${grand}
+=========================
+</pre>`);
+    w.print();
+  }
+
+  // ── MODAL ──────────────────────────────────────────────────────────
+  function openModal(id = null) {
+    editingId = id;
+    document.getElementById('modalTitle').textContent = id ? 'Edit Vehicle' : 'Add Vehicle';
+    if (id) {
+      const v = vehicles.find(v => v.id === id);
+      document.getElementById('f-name').value   = v.name;
+      document.getElementById('f-type').value   = v.type;
+      document.getElementById('f-status').value = v.status;
+      document.getElementById('f-rate').value   = v.rate;
+      document.getElementById('f-hours').value  = v.hoursOut;
+    } else {
+      ['f-name','f-rate','f-hours'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f-type').value   = 'Car';
+      document.getElementById('f-status').value = 'available';
+    }
+    document.getElementById('modalBg').classList.add('open');
+    setTimeout(() => document.getElementById('f-name').focus(), 50);
+  }
+
+  function closeModal() { document.getElementById('modalBg').classList.remove('open'); editingId = null; }
+
+  function saveVehicle() {
+    const name   = document.getElementById('f-name').value.trim();
+    const type   = document.getElementById('f-type').value;
+    const status = document.getElementById('f-status').value;
+    const rate   = parseFloat(document.getElementById('f-rate').value) || 0;
+    const hours  = parseFloat(document.getElementById('f-hours').value) || 0;
+    if (!name) { alert('Enter vehicle name / number.'); return; }
+
+    if (editingId) {
+      const v = vehicles.find(v => v.id === editingId);
+      Object.assign(v, { name, type, status, rate, hoursOut: hours });
+    } else {
+      const id = 'V' + String(nextNum++).padStart(3,'0');
+      vehicles.push({ id, name, type, status, rate, hoursOut: hours });
+    }
+    closeModal();
+    renderTable();
+  }
+
+  document.getElementById('modalBg').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+  document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+  renderTable();
+</script>
+</body>
+</html>
